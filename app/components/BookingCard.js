@@ -1,7 +1,8 @@
 "use client";
 
 import { categories } from "@/lib/seed";
-import { formatDate, formatTime, money, priceQuote } from "@/lib/logic";
+import { formatDate, formatTime, money } from "@/lib/logic";
+import { DEPOSIT_RATE } from "@/lib/seed";
 import { StatusBadge } from "./ui";
 
 export default function BookingCard({ db, booking: b, children }) {
@@ -13,7 +14,7 @@ export default function BookingCard({ db, booking: b, children }) {
       return item ? `${item.name}${e.qty > 1 ? ` × ${e.qty}` : ""}` : null;
     }),
   ].filter(Boolean);
-  const { deposit } = priceQuote(db, b);
+  const deposit = Math.round(b.total * DEPOSIT_RATE);
 
   return (
     <div className="card booking-card">
@@ -29,7 +30,7 @@ export default function BookingCard({ db, booking: b, children }) {
           <span>📅 {formatDate(b.date)} · {formatTime(b.time)}</span>
           {b.category && <span>{categories.find((c) => c.id === b.category)?.name}</span>}
           <span>Total {money(b.total)}</span>
-          <span>#{b.id.toUpperCase()}</span>
+          <span>#{b.id.slice(-8).toUpperCase()}</span>
         </div>
         {extras.length > 0 && <p className="small muted" style={{ margin: "8px 0 0" }}>Includes: {extras.join(", ")}</p>}
         {b.notes && <p className="small" style={{ margin: "6px 0 0" }}>“{b.notes}”</p>}

@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { categories, photos, styles } from "@/lib/seed";
+import { styles } from "@/lib/seed";
+import { useStore } from "@/lib/store";
 import { Empty, Loading, Photo } from "../components/ui";
 
 function Gallery() {
@@ -12,6 +13,9 @@ function Gallery() {
   const category = params.get("category") || "all";
   const style = params.get("style") || "all";
   const [openIndex, setOpenIndex] = useState(null);
+  const { db } = useStore();
+  const photos = db?.photos;
+  const categories = db?.categories || [];
 
   const setFilter = (key, value) => {
     const next = new URLSearchParams(params.toString());
@@ -21,8 +25,8 @@ function Gallery() {
   };
 
   const shown = useMemo(
-    () => photos.filter((p) => (category === "all" || p.category === category) && (style === "all" || p.style === style)),
-    [category, style]
+    () => (photos || []).filter((p) => (category === "all" || p.category === category) && (style === "all" || p.style === style)),
+    [photos, category, style]
   );
   const current = openIndex !== null ? shown[openIndex] : null;
   const cat = categories.find((c) => c.id === category);
@@ -37,6 +41,8 @@ function Gallery() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [openIndex, shown.length]);
+
+  if (!photos) return <Loading label="Loading the portfolio…" />;
 
   return (
     <div className="container">

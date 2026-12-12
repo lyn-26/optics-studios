@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { categories, packages, photos, styles } from "@/lib/seed";
 import { Photo } from "../components/ui";
+import { useStore } from "@/lib/store";
 
 // Each answer adds points to one or more styles.
 const QUESTIONS = [
@@ -51,7 +52,7 @@ const QUESTIONS = [
   },
 ];
 
-function recommend(answers) {
+function recommend(answers, packages) {
   const score = Object.fromEntries(styles.map((s) => [s.id, 0]));
   QUESTIONS.forEach((q) => {
     const opt = q.options.find((o) => o.value === answers[q.id]);
@@ -74,6 +75,7 @@ function recommend(answers) {
 }
 
 export default function QuizPage() {
+  const { db } = useStore();
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState({});
   const done = step >= QUESTIONS.length;
@@ -84,7 +86,7 @@ export default function QuizPage() {
   };
 
   if (done) {
-    const { style, pkg, samples, category, overBudget } = recommend(answers);
+    const { style, pkg, samples, category, overBudget } = recommend(answers, db?.packages?.length ? db.packages : packages);
     const catName = categories.find((c) => c.id === category)?.name;
     return (
       <div className="container">

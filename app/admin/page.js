@@ -86,7 +86,7 @@ function CalendarTab() {
           {blocked ? (
             <>
               <p>Closed: <strong>{blocked.reason}</strong></p>
-              <button className="btn btn-ghost btn-sm" onClick={() => { unblockDate(date); setMsg({ ok: "Date reopened for booking." }); }}>Reopen this date</button>
+              <button className="btn btn-ghost btn-sm" onClick={async () => { await unblockDate(date); setMsg({ ok: "Date reopened for booking." }); }}>Reopen this date</button>
             </>
           ) : (
             <>
@@ -101,8 +101,8 @@ function CalendarTab() {
                 <span>Block off this date</span>
                 <input className="input" placeholder="Reason (e.g. vacation)" value={reason} onChange={(e) => setReason(e.target.value)} />
               </label>
-              <button className="btn btn-sm" onClick={() => {
-                const r = blockDate(date, reason);
+              <button className="btn btn-sm" onClick={async () => {
+                const r = await blockDate(date, reason);
                 setMsg(r.error ? { error: r.error } : { ok: "Date blocked. Customers can no longer book it." });
                 if (!r.error) setReason("");
               }}>Block date</button>
@@ -213,8 +213,9 @@ function Galleries() {
     setMsg(null);
     try {
       const urls = await Promise.all([...files].map((f) => compressImage(f, 1200, 0.75)));
-      const r = addGalleryPhotos(gallery.id, urls);
-      setMsg(r.error ? { error: r.error } : { ok: `Uploaded ${urls.length} photo${urls.length > 1 ? "s" : ""}. The client can see them now.` });
+      const blobs = await Promise.all(urls.map((u) => fetch(u).then((r) => r.blob())));
+      const r = await addGalleryPhotos(gallery.id, blobs);
+      setMsg(r.error ? { error: r.error } : { ok: `Uploaded ${blobs.length} photo${blobs.length > 1 ? "s" : ""}. The client can see them now.` });
     } catch (e) {
       setMsg({ error: e.message });
     }
@@ -256,9 +257,8 @@ function Galleries() {
           <label className="field"><span>Title</span>
             <input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Rivera Headshots" />
           </label>
-          <button className="btn btn-sm" onClick={() => {
-            const b = db.bookings.find((x) => x.id === form.bookingId);
-            const r = createGallery({ ...form, date: b?.date || todayIso() });
+          <button className="btn btn-sm" onClick={async () => {
+            const r = await createGallery(form);
             if (r.error) return setMsg({ error: r.error });
             setSelected(r.id);
             setForm({ userId: "", bookingId: "", title: "" });
@@ -280,7 +280,7 @@ function Galleries() {
                 <input type="file" accept="image/*" multiple hidden disabled={busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
               </label>
             </div>
-            <p className="muted small">Photos are shrunk to WebP (max 1200px) before saving to keep storage small.</p>
+            <p className="muted small">Photos are shrunk to WebP (max 1200px) before upload to keep within Supabase's 1 GB free storage. They're stored privately: only this client and the studio can open them.</p>
             {msg?.error && <Errors errors={msg.error} />}
             {msg?.ok && <div className="alert alert-ok">{msg.ok}</div>}
             {gallery.photos.length === 0 ? <Empty title="No photos yet">Use Upload photos to add some.</Empty> : (

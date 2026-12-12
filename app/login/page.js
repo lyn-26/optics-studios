@@ -12,6 +12,7 @@ function Login() {
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   if (!ready) return <Loading />;
 
@@ -26,9 +27,11 @@ function Login() {
       </div>
     );
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    const r = mode === "login" ? signIn(form.email, form.password) : signUp(form);
+    setBusy(true);
+    const r = mode === "login" ? await signIn(form.email, form.password) : await signUp(form);
+    setBusy(false);
     if (r.error) return setError(r.error);
     go(r.user);
   };
@@ -56,7 +59,7 @@ function Login() {
         <label className="field"><span>Email</span><input className="input" type="email" value={form.email} onChange={set("email")} autoComplete="email" /></label>
         <label className="field"><span>Password</span><input className="input" type="password" value={form.password} onChange={set("password")} autoComplete={mode === "login" ? "current-password" : "new-password"} /></label>
         <Errors errors={error} />
-        <button className="btn" style={{ width: "100%" }}>{mode === "login" ? "Log in" : "Create account"}</button>
+        <button className="btn" style={{ width: "100%" }} disabled={busy}>{busy ? "One moment…" : mode === "login" ? "Log in" : "Create account"}</button>
       </form>
 
       <div className="card" style={{ marginTop: 28 }}>

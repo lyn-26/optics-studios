@@ -29,7 +29,7 @@ const emptyDraft = {
 };
 
 function Booking() {
-  const { db, ready, user, createBooking } = useStore();
+  const { db, ready, user, createBooking, refreshAvailability } = useStore();
   const params = useSearchParams();
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -111,6 +111,7 @@ function Booking() {
 
   const goTo = (i) => {
     for (let s = 0; s < i; s++) if (!stepValid[s]) return setStep(s);
+    if (i === 1) refreshAvailability(); // show the latest booked times
     setStep(i);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -135,7 +136,7 @@ function Booking() {
     }
   };
 
-  const submit = () => {
+  const submit = async () => {
     const problems = validateBooking(db, draft);
     if (problems.length) {
       setErrors(problems);
@@ -143,7 +144,7 @@ function Booking() {
       return;
     }
     setSubmitting(true);
-    const r = createBooking(draft, user?.id);
+    const r = await createBooking(draft);
     setSubmitting(false);
     if (r.error) {
       setErrors(r.error);

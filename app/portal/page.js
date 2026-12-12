@@ -8,7 +8,7 @@ import BookingCard from "../components/BookingCard";
 import { Empty, Photo, RequireUser } from "../components/ui";
 
 function Portal() {
-  const { db, user, payDeposit, setBookingStatus, toggleFavorite } = useStore();
+  const { db, user, payDeposit, cancelBooking, toggleFavorite } = useStore();
   const [tab, setTab] = useState("bookings");
   const [openGallery, setOpenGallery] = useState(null);
   const [onlyFavs, setOnlyFavs] = useState(false);
@@ -49,7 +49,7 @@ function Portal() {
                 <BookingCard key={b.id} db={db} booking={b}>
                   {!b.depositPaid && <button className="btn btn-accent btn-sm" onClick={() => payDeposit(b.id)}>Pay deposit</button>}
                   {b.status === "Pending" && (
-                    <button className="btn btn-danger btn-sm" onClick={() => confirm("Cancel this booking request?") && setBookingStatus(b.id, "Cancelled")}>
+                    <button className="btn btn-danger btn-sm" onClick={() => confirm("Cancel this booking request?") && cancelBooking(b.id)}>
                       Cancel
                     </button>
                   )}
@@ -123,7 +123,7 @@ function Portal() {
                       <button className={`icon-btn ${p.favorite ? "fav" : ""}`} aria-label={p.favorite ? "Remove favorite" : "Add favorite"} aria-pressed={p.favorite} onClick={() => toggleFavorite(gallery.id, p.id)}>
                         {p.favorite ? "♥" : "♡"}
                       </button>
-                      <a className="icon-btn" href={p.url} download={`optics-${gallery.id}-${i + 1}.jpg`} target="_blank" rel="noreferrer" aria-label="Download">⤓</a>
+                      <a className="icon-btn" href={p.download || p.url} download={`optics-${gallery.id}-${i + 1}.jpg`} target="_blank" rel="noreferrer" aria-label="Download">⤓</a>
                     </div>
                   </div>
                 ))}

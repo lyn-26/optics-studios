@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { styles, packages, photos } from "@/lib/seed";
+import { styles, photos } from "@/lib/seed";
+import PackageCards from "./components/PackageCards";
 import { Photo } from "./components/ui";
 
 const rows = [
@@ -75,16 +76,7 @@ export default function Home() {
         <section style={{ marginBottom: 56 }}>
           <p className="eyebrow">Packages</p>
           <h2>Start with a package, make it yours</h2>
-          <div className="grid grid-4" style={{ marginTop: 16 }}>
-            {packages.map((p) => (
-              <div key={p.id} className="card">
-                <h3>{p.name}</h3>
-                <p style={{ fontSize: "1.6rem", fontFamily: "var(--serif)", fontWeight: 700, margin: "4px 0 8px" }}>${p.price}</p>
-                <p className="muted small">{p.description}</p>
-                <Link href={`/book?package=${p.id}`} className="btn btn-ghost btn-sm">Customize →</Link>
-              </div>
-            ))}
-          </div>
+          <PackageCards />
         </section>
 
         <section style={{ marginBottom: 56 }}>

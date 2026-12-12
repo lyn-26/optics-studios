@@ -1,29 +1,37 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
-import { categories } from "@/lib/seed";
+import { categories, DEPOSIT_RATE } from "@/lib/seed";
 import { formatDate, formatTime, money, priceQuote } from "@/lib/logic";
 import { Empty, Loading, StatusBadge } from "../../components/ui";
 
 function Confirmation() {
-  const { db, ready, user, payDeposit } = useStore();
+  const { db, ready, user, payDeposit, getBooking } = useStore();
   const id = useSearchParams().get("id");
-  if (!ready) return <Loading />;
-  const b = db.bookings.find((x) => x.id === id);
+  const [b, setB] = useState(undefined);
+  const [paying, setPaying] = useState(false);
+
+  const load = useCallback(async () => setB(await getBooking(id)), [getBooking, id]);
+  useEffect(() => {
+    if (ready) load();
+  }, [ready, load]);
+
+  if (!ready || b === undefined) return <Loading label="Loading your booking…" />;
   if (!b)
     return (
       <div className="container narrow">
         <Empty title="Booking not found" action={<Link className="btn" href="/book">Book a session</Link>}>
-          The link may be wrong, or the demo data was reset.
+          The link may be incomplete. Check the address, or book a new session.
         </Empty>
       </div>
     );
 
   const pkg = db.packages.find((p) => p.id === b.packageId);
   const quote = priceQuote(db, b);
+  const deposit = Math.round(b.total * DEPOSIT_RATE);
 
   return (
     <div className="container narrow">
@@ -31,8 +39,12 @@ function Confirmation() {
         <div className="confirm-check">✓</div>
         <h1>You're booked in, {b.name.split(" ")[0]}!</h1>
         <p className="muted">
-          Your request is <strong>pending</strong> until the studio confirms it, usually within one business day.
-          Booking reference <strong>#{b.id.toUpperCase()}</strong>.
+          {b.status === "Pending" ? (
+            <>Your request is <strong>pending</strong> until the studio confirms it, usually within one business day. </>
+          ) : (
+            <>Status: <strong>{b.status}</strong>. </>
+          )}
+          Booking reference <strong>#{b.id.slice(-8).toUpperCase()}</strong>.
         </p>
       </div>
 
@@ -66,8 +78,17 @@ function Confirmation() {
           {b.depositPaid ? (
             <span className="badge badge-paid">Deposit paid ✓</span>
           ) : (
-            <button className="btn btn-accent" onClick={() => payDeposit(b.id)}>
-              Pay deposit ({money(quote.deposit)})
+            <button
+              className="btn btn-accent"
+              disabled={paying}
+              onClick={async () => {
+                setPaying(true);
+                await payDeposit(b.id);
+                await load();
+                setPaying(false);
+              }}
+            >
+              {paying ? "Processing…" : `Pay deposit (${money(deposit)})`}
             </button>
           )}
           <span className="muted small">Demo only: no real payment is taken.</span>
@@ -82,6 +103,11 @@ function Confirmation() {
         )}
         <Link href="/expect" className="btn btn-ghost">What to expect</Link>
       </div>
+      {!user && (
+        <p className="muted small" style={{ textAlign: "center", marginTop: 12 }}>
+          Sign up with {b.email} and this booking will appear in your account automatically.
+        </p>
+      )}
     </div>
   );
 }
