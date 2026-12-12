@@ -8,7 +8,7 @@ const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 // Month calendar coloured by availability. `selectable` = which day statuses
 // can be clicked (admins can click any future day to block it).
-export default function Calendar({ db, value, onChange, selectable = ["open", "partial"] }) {
+export default function Calendar({ db, value, onChange, duration, selectable = ["open", "partial"] }) {
   const start = value ? new Date(value + "T00:00") : new Date();
   const [month, setMonth] = useState(new Date(start.getFullYear(), start.getMonth(), 1));
   const today = todayIso();
@@ -35,7 +35,7 @@ export default function Calendar({ db, value, onChange, selectable = ["open", "p
         {DOW.map((d) => <div key={d} className="cal-dow">{d}</div>)}
         {days.map((date, i) => {
           if (!date) return <div key={`x${i}`} />;
-          const status = dayStatus(db, date);
+          const status = dayStatus(db, date, duration);
           const blocked = isBlocked(db, date);
           const label = {
             past: "Past",

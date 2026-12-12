@@ -332,3 +332,4 @@ table.table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 .admin-galleries { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; }
 @media (max-width: 860px) { .admin-galleries { grid-template-columns: 1fr; } }
 .slot.past { opacity: 0.4; cursor: not-allowed; }
+.slot.conflict, .slot.late { background: #f4efe8; color: #a2968a; border-style: dashed; }

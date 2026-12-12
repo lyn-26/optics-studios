@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useStore } from "@/lib/store";
-import { formatDate, formatTime, money, slotsFor, todayIso } from "@/lib/logic";
+import { durationOf, formatDate, formatTime, money, slotsFor, todayIso } from "@/lib/logic";
 import { compressImage } from "@/lib/image";
 import BookingCard from "../components/BookingCard";
 import Calendar from "../components/Calendar";
@@ -54,7 +54,7 @@ function Bookings() {
                   )}
                   {b.status === "Cancelled" && (
                     <button className="btn btn-ghost btn-sm" onClick={() => {
-                      const r = slotsFor(db, b.date, b.id).find((s) => s.time === b.time);
+                      const r = slotsFor(db, b.date, { duration: durationOf(db, b), ignoreBookingId: b.id }).find((s) => s.time === b.time);
                       if (r.status !== "open") return alert("That time has been taken or closed since, so this booking can't be restored.");
                       setBookingStatus(b.id, "Pending");
                     }}>Restore</button>

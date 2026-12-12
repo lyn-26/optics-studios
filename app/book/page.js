@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { categories, styles, DEPOSIT_RATE } from "@/lib/seed";
-import { equipmentAvailable, formatDate, formatTime, money, priceQuote, slotsFor, validateBooking } from "@/lib/logic";
+import { aSession, durationOf, equipmentAvailable, formatDate, formatDuration, formatTime, money, priceQuote, slotProblem, slotsFor, validateBooking } from "@/lib/logic";
 import { compressImage } from "@/lib/image";
 import Calendar from "../components/Calendar";
 import { Errors, Loading } from "../components/ui";
@@ -77,9 +77,20 @@ function Booking() {
 
   if (!ready) return <Loading />;
 
+  // Applies changes; if the package or add-ons make the session too long for
+  // the chosen time, the time is cleared and the customer is told why.
   const set = (changes) => {
     setErrors([]);
-    setDraft((d) => ({ ...d, ...changes }));
+    const next = { ...draft, ...changes };
+    if (next.date && next.time && !("time" in changes)) {
+      const len = durationOf(db, next);
+      const slot = slotsFor(db, next.date, { duration: len }).find((s) => s.time === next.time);
+      if (slot && slot.status !== "open") {
+        next.time = "";
+        setErrors([`${slotProblem(slot, next.date, len)} Your time was cleared — choose a new one in step 2.`]);
+      }
+    }
+    setDraft(next);
   };
   const toggleAddon = (id) =>
     set({ addons: draft.addons.includes(id) ? draft.addons.filter((a) => a !== id) : [...draft.addons, id] });
@@ -88,7 +99,8 @@ function Booking() {
     set({ equipment: [...draft.equipment.filter((e) => e.id !== id), ...(qty > 0 ? [{ id, qty }] : [])] });
 
   const pkg = db.packages.find((p) => p.id === draft.packageId);
-  const slots = draft.date ? slotsFor(db, draft.date) : [];
+  const duration = durationOf(db, draft);
+  const slots = draft.date ? slotsFor(db, draft.date, { duration }) : [];
 
   const stepValid = [
     !!draft.packageId,
@@ -127,7 +139,7 @@ function Booking() {
     const problems = validateBooking(db, draft);
     if (problems.length) {
       setErrors(problems);
-      if (problems.some((p) => p.includes("booked") || p.includes("time"))) setStep(1);
+      if (problems.some((p) => /booked|overlap|closing|time/i.test(p))) setStep(1);
       return;
     }
     setSubmitting(true);
@@ -135,7 +147,7 @@ function Booking() {
     setSubmitting(false);
     if (r.error) {
       setErrors(r.error);
-      if (r.error.some((p) => p.includes("booked"))) {
+      if (r.error.some((p) => /booked|overlap|closing/i.test(p))) {
         set({ time: "" });
         setStep(1);
         setErrors(r.error);
@@ -200,7 +212,10 @@ function Booking() {
           {step === 1 && (
             <>
               <h3 className="section-title" style={{ marginTop: 0 }}>Pick a date</h3>
-              <Calendar db={db} value={draft.date} onChange={onDate} />
+              <Calendar db={db} value={draft.date} onChange={onDate} duration={duration} />
+              <p className="muted small" style={{ marginTop: 8 }}>
+                Showing availability for {aSession(duration)}. Days and times are checked against the full length of your session.
+              </p>
               {draft.date && (
                 <>
                   <h3 className="section-title">Times on {formatDate(draft.date)}</h3>
@@ -212,17 +227,17 @@ function Booking() {
                         className={`slot ${s.status} ${draft.time === s.time ? "on" : ""}`}
                         aria-disabled={s.status !== "open"}
                         onClick={() => {
-                          if (s.status === "booked") {
-                            setSlotMsg(`${formatTime(s.time)} on ${formatDate(draft.date)} is already booked. Each time can only be booked once, so please pick another.`);
+                          const problem = slotProblem(s, draft.date, duration);
+                          if (problem) {
+                            setSlotMsg(problem);
                             return;
                           }
-                          if (s.status !== "open") return;
                           setSlotMsg("");
                           set({ time: s.time });
                         }}
                       >
                         {formatTime(s.time)}
-                        <small>{s.status === "booked" ? "Booked" : s.status === "past" ? "Passed" : pkg ? `${pkg.hours < 1 ? pkg.hours * 60 + " min" : pkg.hours + " hr"}` : "Open"}</small>
+                        <small>{{ booked: "Booked", conflict: "Overlaps", late: "Too late", past: "Passed", blocked: "Closed" }[s.status] ?? `Until ${formatTime(s.until)}`}</small>
                       </button>
                     ))}
                   </div>
@@ -334,6 +349,9 @@ function Booking() {
               <p style={{ margin: 0 }}>
                 {draft.category && <>{categories.find((c) => c.id === draft.category)?.name} · </>}
                 {draft.date ? `${formatDate(draft.date)}${draft.time ? ` at ${formatTime(draft.time)}` : ""}` : <span className="muted">No date yet</span>}
+              </p>
+              <p className="muted small" style={{ margin: "4px 0 0" }}>
+                Session length: {formatDuration(duration)}{draft.time ? ` (until ${formatTime(slotsFor(db, draft.date, { duration }).find((x) => x.time === draft.time)?.until ?? draft.time)})` : ""}
               </p>
               <ul className="summary-lines">
                 {quote.lines.map((l) => (
